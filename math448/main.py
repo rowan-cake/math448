@@ -41,11 +41,30 @@ def sim_OU_meanReverting(k,sig,x0,T,dt):
 
     return x,t,theta_t
 
+def forwardPrice(spot,T,dt,K,r):
+    # Number of time points (including 0)
+    N = math.floor(T/dt) + 1
+
+
+    # Generate list of time points
+    t = np.arange(N) * dt
+    u = np.zeros(t.shape)
+
+
+    for i in range(N):
+        u[i] = spot-K*np.exp(-r*(T-t[i]))
+
+    return u
+
+
 
 
 if __name__ == "__main__":
     path,t,theta_t = sim_OU_meanReverting(k=100, sig=20, x0=10, T = 1, dt = 0.01)
-    plt.plot(t,path)
-    plt.plot(t,theta_t)
+    plt.plot(t,path,label="snow spot price")
+    plt.plot(t,theta_t,label="mean reverting theta function")
+    forwardCurve = forwardPrice(spot=10,T=1,dt = 0.01,K=9,r=0.04)
+    plt.plot(t,forwardCurve,label="forward curve")
+    plt.legend()
     plt.ylim([-1,25])
     plt.show()
