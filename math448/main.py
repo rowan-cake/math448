@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import math
 import scipy.stats as stats
 
+from matplotlib import patheffects
 
 # One unit delivers 30 cm over one hectare; Whistler-blackcomb covers about 3307 hectares.
 UNITS_PER_DELIVERY = 3307
@@ -90,16 +91,42 @@ def forward_strategy_cost(daily_spot, peak_days, r):
 if __name__ == "__main__":
     dt = 1/365 # 365 days
     T = 170 * dt  # November 1, 2035 through April 19, 2036, inclusive
-    path,t,theta_t = sim_OU_meanReverting(k=100, sig=4500, x0=1600, T = T, dt = dt)
+    path,t,theta_t = sim_OU_meanReverting(k=100, sig=4500, x0=1600, T = T, dt = dt,rng=np.random.default_rng(448))
     dates = np.datetime64("2035-11-01") + np.rint(t * 365).astype("timedelta64[D]")
-    plt.plot(dates, path, label="Snow spot price", alpha=0.7)
-    plt.plot(dates, theta_t, label="Seasonal target")
+    plt.plot(dates, path, label="Snow spot price(X_t)", alpha=0.7)
+    plt.plot(dates, theta_t, label="theta(t)")
 
 
     peak_days = [26, 54, 147]
     total_cost = spot_strategy_cost(path, peak_days)
-    print(f"Strategy 1 (buy at spot), nine-delivery cost: ${total_cost:,.2f}")
-    
+    #print(f"Strategy 1 (buy at spot), nine-delivery cost: ${total_cost:,.2f}")
+
+    fig, ax = plt.subplots(figsize=(6.1, 3.4), layout="constrained")
+    spot_color = "#17365D"
+    target_color = "#94601C"
+
+    ax.plot(dates, path, color=spot_color, linewidth=2,
+            label=r"Spot price $X_t$")
+    ax.plot(dates, theta_t, color=target_color, linewidth=2.5,
+            linestyle="--", label=r"Time dependant mean $\theta(t)$")
+    ax.scatter(dates[peak_days], theta_t[peak_days], marker="D", s=36,
+               facecolor="white", edgecolor=target_color, linewidth=1.5,
+               zorder=3)
+
+    ax.set_xticks(dates[[0, *peak_days, -1]],
+                  ["Nov 1", "Nov 27", "Dec 25", "Mar 27", "Apr 19"])
+    ax.set_xlabel("Date", fontsize=12)
+    ax.set_ylabel("Snow price ($ per unit)", fontsize=12)
+    ax.tick_params(labelsize=11)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1),
+              ncols=2, fontsize=11, frameon=False)
+
+    fig.savefig("figure1.pdf")
+
+
+
+   ## PLOT 2
+
     forward_cost = forward_strategy_cost(path, peak_days, r=0.04)
     print(f"Strategy 2 (lock in on Nov 15), nine-delivery cost: ${forward_cost:,.2f}")
 
@@ -118,7 +145,7 @@ if __name__ == "__main__":
     spot_costs = np.zeros(num_simulations)
     forward_costs = np.zeros(num_simulations)
     for i in range(num_simulations):
-        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1600, T=T, dt=dt)
+        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1700, T=T, dt=dt)
         spot_costs[i] = spot_strategy_cost(simulated_path, peak_days)
         forward_costs[i] = forward_strategy_cost(simulated_path, peak_days, r=0.04)
 
@@ -126,17 +153,34 @@ if __name__ == "__main__":
     print(f"forward cost mean = {forward_costs.mean():,.2f}")
         
 
-    plt.figure(figsize=(12, 4))
-    plt.subplot(1, 2, 1)
-    plt.hist(spot_costs / 1e6, bins=50, color="tab:blue", edgecolor="white")
-    plt.title("Strategy 1: buy at spot")
-    plt.xlabel("Total cost ($ millions)")
-    plt.ylabel("Number of simulations")
+    spot_millions = spot_costs / 1e6
+    forward_millions = forward_costs / 1e6
+    bins = np.histogram_bin_edges(
+        np.concatenate([spot_millions, forward_millions]), bins=50
+    )
 
-    plt.subplot(1, 2, 2)
-    plt.hist(forward_costs / 1e6, bins=50, color="tab:orange", edgecolor="white")
-    plt.title("Strategy 2: lock in on Nov 15")
-    plt.xlabel("Total cost ($ millions)")
-    plt.ylabel("Number of simulations")
-    plt.tight_layout()
+    fig2, (ax_spot, ax_forward) = plt.subplots(
+        1, 2, figsize=(6.1, 3.4), sharex=True, sharey=True,
+        layout="constrained",
+    )
+
+    for ax, costs, title, color in [
+        (ax_spot, spot_millions, "Buy at spot", "#17365D"),
+        (ax_forward, forward_millions, "Lock in on Nov 15", "#94601C"),
+    ]:
+        mean = costs.mean()
+        ax.hist(costs, bins=bins, color=color, edgecolor="white", linewidth=0.4)
+
+        mean_line = ax.axvline(
+            mean, color="black", linestyle=":", linewidth=2.5, zorder=3
+        )
+        mean_line.set_path_effects([
+            patheffects.withStroke(linewidth=4, foreground="white")
+        ])
+        ax.set_title(f"{title}\nMean: ${mean:.2f}M", fontsize=11)
+        ax.tick_params(labelsize=11)
+
+    ax_spot.set_ylabel("Simulated winters", fontsize=12)
+    fig2.supxlabel("Total cost ($ millions)", fontsize=12)
+    fig2.savefig("figure2.pdf")
     plt.show()

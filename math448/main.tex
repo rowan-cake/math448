@@ -29,16 +29,16 @@
 
 The year is 2035, you sit on the snow commodity trading desk at Vail resorts. As AI was able to
 perform larger and larger parts of the economy, humans have shifted increasingly to activities of
-leisure with their new found free time. This has led the ski industry to grow from a \$16 billion dollar industry to a \$1.6 trillion dollar industry. Advances in Rainmakers[link to website] cloud seeding technology has made it possible to order snow on particular dates. It is November the 15th and your job is to secure the snow that Whistler-Blackcomb mountain needs for the season with a budget of \$50 million.
+leisure with their new found free time. This has led the ski industry to grow from a \$16 billion dollar industry to a \$1.6 trillion dollar industry. In this scenario, advances in Rainmaker's cloud seeding technology have made it possible to order snow on particular dates. It is November the 15th and your job is to secure the snow that Whistler-Blackcomb mountain needs for the season with a budget of \$55 million.
 \\
 
 Ski resorts demand snow across all of the season however there are three particular ranges of dates when having snow is most important. The beginning of the season is when the resort can open operations for the first time and this would drive big customer demand. Over Christmas, the resort wants that terrain available for holiday visitors. Finally late season is when the resort wants to stretch the dates of the season as long as possible before closing. We assume the resort wants 30 cm of fresh snow across its skiable terrain on each of nine days: November 26-28, December 24-26, and March 26-28. The delivery dates and quantities are known before the season begins. The prices that the resort will face on those dates are uncertain.
 \\
 
-In commodity markets it's very common to use a financial tool called a forward contract. This helps, for example, farmers or gas companies hedge some of the spot price risk that they may incur (SOURCE). A forward contract is an agreement between a buyer(ski resort) and a seller(Rainmaker) that fixes the price today for snow to be delivered on a future date.
+In commodity markets it's very common to use a financial tool called a forward contract. This helps, for example, farmers hedge some of the spot price risk they face.\footnote{\href{https://www.cmegroup.com/education/courses/introduction-to-futures/futures-contracts-compared-to-forwards}{CME Group, Futures Contracts Compared to Forwards}.} A forward contract is an agreement between a buyer(ski resort) and a seller(Rainmaker) that fixes the price today for snow to be delivered on a future date.
 \\
 
-Starting on November 15th, the trading desk can allocate either all of the budget towards forward contracts, or none of it and waiting and buying spot price for those key days, or some combination of both. Locking in protects the resort if snow becomes expensive, but commits it to the agreed price even if snow later becomes cheaper. Therefore in this research paper given the date of November 15th (which would still be early season planning) we aim to answer the question of what is the trade off between placing orders in forward contracts versus buying spot price snow, and how does the split affect its probability of exceeding the \$50 million budget.
+Starting on November 15th, the trading desk can buy all of its snow forward, buy all of it at spot on the delivery dates, or split each delivery between the two. Locking in protects the resort if snow becomes expensive, but commits it to the agreed price even if snow later becomes cheaper. Therefore in this research paper given the date of November 15th (which would still be early season planning) we aim to answer the question of what is the trade off between placing orders in forward contracts versus buying spot price snow, and how does the split affect its probability of exceeding the \$55 million budget.
 \\
 
 To answer this question in this project we propose an stochastic differential equation model for the spot price of the commodity of snow in this futuristic scenario. It will be a mean reverting Ornstein-Uhlenbeck model with a time dependent theta because it allows for the price to rise around opening day, Christmas, and the late season extension. We also derive a model for the forward contract moving from the self financing and the no arbitrage assumption. We then determine the highest November 15th spot price at which the resort can lock in all nine deliveries within budget. Finally, we use Monte Carlo simulations to compare expected spending and budget risk across the forward contract versus spot price split.
@@ -85,7 +85,7 @@ In particular, as $t \to \infty$, $X_t$ converges in distribution to the station
 Motivating our choice for the Sensible choices for $\theta(t)=cos(t)$. This would change the equation in $(2)$ btws sennon I think as the integral of $\int\kappa\theta(t)e^{\kappa t}dt$ would have to change I beleive. 
 \\
 
-Moreover, an assumption we could make is that we could assume the peaks of this $\theta(t)$ should roughly be in mid november, December 20-jan 5th and then mid march(SOURCE). As this accounts for the times when ski resorts would want snow either early season to open earlier ,christmas/holiday break, or to extend the season in late-mid march. 
+We assume that $\theta(t)$ peaks on November 27, December 25, and March 27 to reflect early-season opening, the Christmas holidays, and late-season operations.
 \\
 \paragraph{Intial choice of $\theta(t)$, note this is how we would parameterize it:}
 \begin{equation}\label{eq:theta_seasonal}
@@ -112,7 +112,7 @@ m + \dfrac{a}{2}\left[1-\cos\!\left(\dfrac{\pi d}{26}\right)\right],
 m + a\cos\!\left(\dfrac{2\pi(d-26)}{28}\right),
     & 26 \le d \le 54, \\[8pt]
 m + a\cos\!\left(\dfrac{2\pi(d-54)}{93}\right),
-    & 54 < d \le 152.
+    & 54 < d \le 170.
 \end{cases}
 \]
 \textbf{
@@ -127,34 +127,17 @@ Now that we have chosen parameters we can begin exploring the solution space of 
 Maybe kill this section}
 
 
-\subsection{Seasonal Jump-Diffusion and Cloud-Seeding Silver Extension}
-While the Gaussian Ornstein--Uhlenbeck process captures baseline mean reversion, snow cannot be economically stockpiled to absorb sudden weather shocks, and cloud-seeding operations rely on silver iodide whose price fluctuates over time. Following \cite{deng2000} and \cite{benth2007}, we extend the log-spot price $X_t = \ln S_t^{\mathrm{snow}}$ to incorporate asymmetric compound Poisson weather jumps and a correlated silver log-spot price $Y_t = \ln S_t^{\mathrm{silver}}$ under a risk-neutral pricing measure $\mathbb{Q}$:
-\begin{align}
-    dX_t &= \kappa_1\big(\theta(t) + c\,Y_t - X_t\big)\,dt + \sigma_1\,dW_t^{(1)} + dJ_t^+ - dJ_t^-, \label{eq:sde_2f_x} \\
-    dY_t &= \kappa_2\big(\theta_2 - Y_t\big)\,dt + \sigma_2\Big(\rho\,dW_t^{(1)} + \sqrt{1 - \rho^2}\,dW_t^{(2)}\Big), \label{eq:sde_2f_y}
-\end{align}
-where $\theta(t)$ is the seasonal target from \eqref{eq:theta_seasonal}, $c \ge 0$ measures silver input cost pass-through, $\rho \in (-1, 1)$ is the correlation between snow and silver Brownian shocks, and $J_t^\pm = \sum_{i=1}^{N_t^\pm} \xi_i^\pm$ are independent compound Poisson processes with intensities $\lambda^\pm > 0$ and exponential jump sizes $\xi_i^\pm \sim \mathrm{Exp}(\eta^\pm)$ ($\eta^+ > 1$) capturing La Ni\~na warm-front spikes ($+$) and El Ni\~no blizzard drops ($-$).
-
-Applying It\^o's product rule for jump processes \cite[Corollary~11.5.5]{shreve2004} with integrating factors $e^{\kappa_1 t}$ and $e^{\kappa_2 t}$ over $[t, T]$ ($\tau = T - t$) decomposes $X_T$ given $\mathcal{F}_t$ into three independent pieces \cite[Corollary~11.5.3]{shreve2004}:
-\begin{equation}\label{eq:xt_decomp}
-    X_T = \mu_X(t, T) + G_{t,T} + Z_{t,T},
-\end{equation}
-where $G_{t,T}$ is a zero-mean Gaussian integral with variance $V_G(\tau)$, $Z_{t,T} = \sum_{i=N_t^+ + 1}^{N_T^+} e^{-\kappa_1(T-\tau_i^+)}\xi_i^+ - \sum_{j=N_t^- + 1}^{N_T^-} e^{-\kappa_1(T-\tau_j^-)}\xi_j^-$ is the compound Poisson shot-noise, and evaluating the cosine integrating-factor integral explicitly yields
-\begin{align}
-    \mu_X(t, T) &= X_t e^{-\kappa_1 \tau} + (m + c\theta_2)(1 - e^{-\kappa_1 \tau}) + c\kappa_1(Y_t - \theta_2)\frac{e^{-\kappa_2 \tau} - e^{-\kappa_1 \tau}}{\kappa_1 - \kappa_2} \nonumber \\
-    &\quad + \frac{\kappa_1 A}{\kappa_1^2 + \omega^2}\Big[\kappa_1\cos\big(\omega(T - t_{\mathrm{peak}})\big) + \omega\sin\big(\omega(T - t_{\mathrm{peak}})\big) \nonumber \\
-    &\qquad - e^{-\kappa_1 \tau}\big(\kappa_1\cos\big(\omega(t - t_{\mathrm{peak}})\big) + \omega\sin\big(\omega(t - t_{\mathrm{peak}})\big)\big)\Big], \qquad \omega = \frac{2\pi}{P}. \label{eq:mu_x_merged}
-\end{align}
-
 \subsection{Forward Contract Modeling}
 
 \par Now we move on the method of valuing forward contracts for the commidtodty of snow. We follow the procceses detailed by Arguin(/in class lecture) however instead of assuming a geometric brownian motion we assume a mean reverting OU process as in section (2.1) model of the spot price of snow as an OU proceses. 
 
-\par Let the spot price of snow be $X_t$, then we have our model of the rate of change of $X_t$ to follow a mean reverting OU proccess (as in sec 2.1). 
+\par Let the spot price of snow be $X_t$, then we have our model of the rate of change of $X_t$ to follow a mean reverting OU proccess with the seasonal target above.
 \begin{equation}
-    dX_t = \kappa(\theta - X_t)\,dt + \sigma\,dW_t, \qquad X_0 = x_0,
+    dX_t = \kappa(\theta(t) - X_t)\,dt + \sigma\,dW_t, \qquad X_0 = x_0,
 \end{equation}
 where $\kappa > 0$ is the speed of mean reversion and $\sigma > 0$ is the volatility.
+
+\par For this pricing model, we assume snow can be stored until delivery at zero cost.
 
 \par Let $V_t$ be a portfolio that consits of some combination of the risky asset($X_t$) and some risk free asset($A_t$).
 
@@ -168,34 +151,34 @@ where $\Delta_t $ is amount of the risky asset(snow), and $a$ is amount of risk 
     dV_t = \Delta_tdX_t+a~dA_t
 \end{equation}
 
-\par Following the standard money-market account dynamics, the risk-free asset evolves according to:
+\par The money-market account grows at the constant annual rate $r$:
 \begin{equation}
-    dA_t = R_tA_tdt
+    dA_t = rA_tdt
 \end{equation}
 
-\par Rearagning equantion 7 and taking equation 9 and subing into 8, we have an expresion of the change of the portfolitio.
+\par Substituting the money-market dynamics into the self-financing equation gives the change in the portfolio.
 
 \begin{equation}
-    dV_t = \Delta_tdX_t+R_t(V_t-\Delta_t X_t)dt
+    dV_t = \Delta_tdX_t+r(V_t-\Delta_t X_t)dt
 \end{equation}
 
-\par Note having our portfolio constructed in this way is using the self finacing asumption as weve seen in class. In plain words it just means our portfolio only depends on the combination of the risky asset and the risk free asset. There is no intrest payments or any investors demanding capital back. 
+\par The portfolio is self-financing because changes in its holdings are funded within the portfolio.
 
 \par Turning our attention to the forward contract itself. Let the value of the forward contract at some time $t$ be denoted $O_t=u(t,X_t)$. Applying Ito's formula to $O_t$ we have:
 
 
 \begin{equation}
-    dO_t = \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)dX_t+\frac{1}{2}\partial_{X_t}(t,X_t)(dX_t)^2
+    dO_t = \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)dX_t+\frac{1}{2}\partial^2_{X_t}u(t,X_t)(dX_t)^2
 \end{equation}
 
-\par Evaluating $(dX_t)^2$ we just look back at equation 6. Which gives:
+\par Using the spot-price dynamics gives
 
 \begin{equation}
-    (dX_t)^2 = (\kappa(\theta - X_t)\,dt + \sigma\,dW_t)^2
+    (dX_t)^2 = (\kappa(\theta(t) - X_t)\,dt + \sigma\,dW_t)^2
 \end{equation}
 \par expanding gives
 \begin{equation}
-    (dX_t)^2=\kappa^2(\theta - X_t)^2\,dt^2 +2\kappa(\theta-X_t)\sigma dtdW_t+ \sigma^2\,dW_t^2
+    (dX_t)^2=\kappa^2(\theta(t) - X_t)^2\,dt^2 +2\kappa(\theta(t)-X_t)\sigma dtdW_t+ \sigma^2\,dW_t^2
 \end{equation}
 
 
@@ -203,31 +186,31 @@ where $\Delta_t $ is amount of the risky asset(snow), and $a$ is amount of risk 
 \par Using the Ito rules of multiplcation namely, $dt^2=0$,$dtdW_t=0$, and $dW_t^2=dt$ we have:
 
 \begin{equation}
-    dX_t^2=\sigma^2\,dt
+    (dX_t)^2=\sigma^2\,dt
 \end{equation}
 
-\par Subbing 13 and 6 back into equation 11 we have ,  
+\par Substituting into the It\^o expansion gives
 
 \begin{equation}
-    dO_t = \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)(\kappa(\theta - X_t)\,dt + \sigma\,dW_t)+\frac{1}{2}\partial_{X_t}(t,X_t)\sigma^2\,dt
+    dO_t = \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)(\kappa(\theta(t) - X_t)\,dt + \sigma\,dW_t)+\frac{1}{2}\partial^2_{X_t}u(t,X_t)\sigma^2\,dt
 \end{equation}
 
-\par Now subbing in equation 6 into 8 we have:
+\par Substituting the spot-price dynamics into the portfolio equation gives
 
 
 \begin{equation}
-      dV_t = \Delta_t(\kappa(\theta - X_t)\,dt + \sigma\,dW_t,)+R_t(V_t-\Delta_t X_t)dt
+      dV_t = \Delta_t(\kappa(\theta(t) - X_t)\,dt + \sigma\,dW_t)+r(V_t-\Delta_t X_t)dt
 \end{equation}
 \par Rearanging and collecting like terms we have:
 
 \begin{equation}
-      dV_t = (\Delta_t\kappa(\theta - X_t)+R_t(V_t-\Delta_t X_t))dt + \Delta_t\sigma\,dW_t 
+      dV_t = (\Delta_t\kappa(\theta(t) - X_t)+r(V_t-\Delta_t X_t))dt + \Delta_t\sigma\,dW_t
 \end{equation}
 \par This gives us two equations namely $dV_t$ and $dO_t$. 
 $$
 \begin{cases}
-  dV_t= (\Delta_t\kappa(\theta - X_t)+R_t(V_t-\Delta_t X_t))dt + \Delta_t\sigma\,dW_t\\
-  dO_t= \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)(\kappa(\theta - X_t)\,dt + \sigma\,dW_t)+\frac{1}{2}\partial_{X_t}(t,X_t)\sigma^2\,dt
+  dV_t= (\Delta_t\kappa(\theta(t) - X_t)+r(V_t-\Delta_t X_t))dt + \Delta_t\sigma\,dW_t\\
+  dO_t= \partial_tu(t,X_t)dt+\partial_{X_t}u(t,X_t)(\kappa(\theta(t) - X_t)\,dt + \sigma\,dW_t)+\frac{1}{2}\partial^2_{X_t}u(t,X_t)\sigma^2\,dt
 \end{cases}
 $$
 \par Under the assumption of no arbitrage which states that the price of the financial derivatives (forward contracts in our case) are priced to match the cost of building a portfolio of underlying asset plus the risk free asset and should have the same payoff. What this means in terms of the math is that $dV_t=dO_t$.
@@ -236,17 +219,17 @@ $$
 Matching the terms in front of $dt$ and $dW_t$ across both equations we have two new equations:
 $$
 \begin{cases}
-  \Delta_t\kappa(\theta-X_t)+R_t(V_t-\Delta_tX_t)=\partial_tu(t,X_t)+\frac{1}{2}\partial_{X_t}^2(t,X_t)+\kappa(\theta-X_t)\partial_{X_t}u(t,X_t) \\
+  \Delta_t\kappa(\theta(t)-X_t)+r(V_t-\Delta_tX_t)=\partial_tu(t,X_t)+\frac{\sigma^2}{2}\partial_{X_t}^2u(t,X_t)+\kappa(\theta(t)-X_t)\partial_{X_t}u(t,X_t) \\
   \Delta_t=\partial_{X_t}u(t,X_t)
 \end{cases}
 $$
 \par Subbing the second equation into the first and simplifying we have a PDE, namely:
 
 \begin{equation}
-    0=\partial_tu(t,X_t)+\frac{\sigma^2}{2}\partial_{X_t}^2u(t,X_t)+R_tX_t\partial_{X_t}u(t,X_t)-R_tu(t,X_t)
+    0=\partial_tu(t,X_t)+\frac{\sigma^2}{2}\partial_{X_t}^2u(t,X_t)+rX_t\partial_{X_t}u(t,X_t)-ru(t,X_t)
 \end{equation}
 
-\par Now incorporating the terminal condition for the payoff of a forward contract, which is just profit = spot price-strike price or put into mathematical terms $u(T,X_t)=X_t-K$(for some terminal time $T$).
+\par Now incorporating the terminal condition for the payoff of a forward contract, which is just profit = spot price-strike price or put into mathematical terms $u(T,X_T)=X_T-K$(for some terminal time $T$).
 \\
 
 \par Now onto solving this PDE for an expression for $u(t,X_t)$. We begin by noting that it is linear in terms of $X_t$. Therefore a solution will be of the form:
@@ -264,35 +247,34 @@ $$
 $$
 \par subbing that back into the PDE we have:
 \begin{equation}
-    0=a'(t)X_t+b'(t)+\frac{\sigma^2}{2}0+R_tX_ta(t)-R_t(a_tX_t+b(t)
+    0=a'(t)X_t+b'(t)+\frac{\sigma^2}{2}0+rX_ta(t)-r(a(t)X_t+b(t))
 \end{equation}
 \par expanding and simplfying we get:
 \begin{equation}
-    0=a'(t)X_t+b'(t)-R_tb(t)
+    0=a'(t)X_t+b'(t)-rb(t)
 \end{equation}
-\par Since we know that terminal condtion $u(T,X_t)=X_t-K$ then we have that $a(T)=1$ and $b(t)=-K$. Therefore we can deal with the terms of the above equation just as if they were seprate ODES. Namely we must have in order for our guess of $u$ to be a true solution to the PDE.
+\par Since the terminal condition is $u(T,X_T)=X_T-K$ then we have that $a(T)=1$ and $b(T)=-K$. Therefore we can deal with the terms of the above equation just as if they were seprate ODES. Namely we must have in order for our guess of $u$ to be a true solution to the PDE.
 $$
 \begin{cases}
     a'(t)=0\\
-    b'(t)-R_tb(t)=0
+    b'(t)-rb(t)=0
 \end{cases}
 $$
 \par Which solving and using the terminal condtion above gives:
 $$
 \begin{cases}
     a(t)=1\\
-    b(t)=Ke^{-r(T-t)}
+    b(t)=-Ke^{-r(T-t)}
 \end{cases}
 $$
-\par Putting all together we have price of that:
-$$
+\par Putting all together, the forward value is
+\begin{equation}\label{eq:forward-value}
 u(t,X_t)=X_t-Ke^{-r(T-t)}
-$$
+\end{equation}
 
 
 
-However one key thing this model assumes is that the cost of storage is 0 and that you can hold the commitodty infinetly long. More realistic type of assumption is what they used in (Deng,2000), where you can't store electricity for 0 cost. \textbf{Maybe kill this paragraph too or put in conclusion}
-\\
+
 
 
 
@@ -306,13 +288,12 @@ With out two modeles built (one for spot and one for forward contracts) we can b
     \centering
     \begin{tabular}{l|l}
         \textbf{Strategy} & \textbf{When is the price set?} \\ \hline
-        Buy forward contracts & Lock in all three prices on November 15th(pre season opening). \\
+        Buy forward contracts & Lock in all nine prices on November 15th. \\
         Buy at spot & Pay the spot price on each delivery date.
     \end{tabular}
     \caption{Snow purchasing strategies.}
 \end{table}
 
-Parameter table
 \begin{table}[htbp]
 \centering
 \small
@@ -320,39 +301,27 @@ Parameter table
 \label{tab:parameters}
 \begin{tabular}{llll}
 \hline
-Symbol & Description & Type & Units \\
+Symbol & Description & Value or type & Units \\
 \hline
 $t$ & Time since simulation start & Variable & years \\
 $t_f$ & Forward signing date & Input & years \\
 $T_i$ & Delivery date for order $i$ & Input & years \\
 $X_t$ & Spot price of snow & Model variable & \$/unit \\
-$x_0$ & Initial spot price & Input & \$/unit \\
+$x_0$ & Initial spot price & 1700 & \$/unit \\
 $\theta(t)$ & Seasonal target price & Function & \$/unit \\
-$m$ & Mean price level & Parameter & \$/unit \\
-$A$ & Seasonal amplitude & Parameter & \$/unit \\
-$P$ & Seasonal period & Parameter & years \\
-$t_{\rm peak}$ & Seasonal peak timing & Parameter & years \\
-$\kappa$ & Mean-reversion speed & Parameter & 1/year \\
-$\sigma$ & Spot-price volatility & Parameter & \$/unit/$\sqrt{\text{year}}$ \\
-$r$ & Annual interest rate & Parameter & 1/year \\
+$m$ & Mean price level & 1700 & \$/unit \\
+$a$ & Seasonal amplitude & 280.5 & \$/unit \\
+$\kappa$ & Mean-reversion speed & 1000 & 1/year \\
+$\sigma$ & Spot-price volatility & 4000 & \$/unit/$\sqrt{\text{year}}$ \\
+$r$ & Annual interest rate & $4\%$ & 1/year \\
 $K_i$ & Forward price for order $i$ & Calculated & \$/unit \\
-$q_i$ & Snow quantity for order $i$ & Input & snow units \\
-$B$ & Total seasonal budget & Input & dollars \\
+$q_i$ & Snow quantity for order $i$ & 3307 & snow units \\
+$B$ & Total seasonal budget & 55 million & dollars \\
 \hline
 \end{tabular}
 \end{table}
-\\
 
-
-
-Vail Resorts has invested roughly \$10 million per year on average in snowmaking capabilities across its network [1]. For this project, we assume the company is willing to spend five times that amount, giving it a \$50 million seasonal budget for cloud seeding at Vail Mountain. We define the spot price $X_t$ as the cost in dollars of one full delivery of 30 cm of fresh snow across the mountain’s 2,152 hectares of skiable terrain [2]. With one delivery on each of nine days, the budget allows for an average of about \$5.56 million per delivery. We use this as the starting spot price in our model.
-
-[1] Vail Resorts reports investing over \$105 million in snowmaking capabilities across its network since 2016. Vail Resorts FY2026 Form 10-K
-
-[2] Vail Mountain lists 5,317 skiable acres, equivalent to approximately 2,152 hectares. Vail Mountain statistics
-
-
-
+For this project, we assume a \$55 million seasonal budget at Whistler Blackcomb. One snow unit is 30 cm of fresh snow over one hectare. We use 3,307 units per delivery, and $X_t$ is the spot price in dollars per unit.
 
 %\begin{figure}
 %\centering
@@ -363,77 +332,56 @@ Vail Resorts has invested roughly \$10 million per year on average in snowmaking
 %\end{figure}
 
 
-\par With both models in hand we turn to the task of analyzing which strategy is best for allocating capital to achive the goal of having snow on each of the key days in question. We a function:
+Using the forward value in equation~\eqref{eq:forward-value}, we can calculate the delivery prices agreed on November 15th.
 
-\begin{equation}
-    C=hqX_{forward}+(1-h)fq_{spot}
-\end{equation}
-
-This equation will be solved for figuring out what is the optimal trade off between forward contracts or buying spot price(CLEAN THIS UP MORE).
-\\
-
-Taking the solution that we derived in section 2.4 of equation 28. Namely: 
-
-\begin{equation}
-    u(t,X_t)=X_t-Ke^{-r(T-t)}
-\end{equation}
-
-\par We can set this equation to zero and then solve for a $K(T)$ as this would corisponde to the assumption that neither the seller(Rainmaker) or the buyer(Ski resort) of this contract is making any imediate profit at the time of signing(which makes sense).
+\par We can set the value of a new forward to zero at signing and then solve for a $K(T)$ as this would corisponde to the assumption that neither the seller(Rainmaker) or the buyer(Ski resort) of this contract is making any imediate profit at the time of signing(which makes sense).
 \\
 
 Solving this gives:
 \begin{equation}
     K(T)=X_te^{r(T-t)}
 \end{equation}
-and in our particfular case we will be fixing the value of $X_t,r,t$ and letting $T$ vary for the particular key dates. 
+For each season, we use its observed Nov 15th spot price and vary $T$ over the nine delivery dates.
 \\
 
 Conversely the other pricing solution will be using the spot price model that we have derived and put into code. We will sample points from the path and look at the distrubutions of that path.
 \\
 
-Comparing the two we have two mathmatical forms
-(MAYBE MAKE A NICE TABLE OR A DIAGRAM HERE)
-
 \subsection{Selecting parameters}
-Now for this to make any sense at all to begin the analsyis we must select parameters for this model. Namely choices of $x_0,r,m,A,P,t_{peak},\kappa,\sigma$ , now typically one would estimate these values from historical price data or some sort of physical justifaction. However in this case theres isnt a history to go off of so we must just make plausible estimates for the numbers. Since vail spends roughly 10 million per year on snow making effort we will asuume by 2035 they will 5x this number per year and give us a budget of 50 million for those 9 key days. Well assume that $x_0=1600$ per 0.3m depth of snow per hectacre. This does not have much ground besides the fact that $1700_{\$/hectacres}3307_{hectacres}*9_{days}=50597100\$$ which is just a quick and dirty esitmate of what we can spend so we assume that snow is priced somewhere in that range. Next is $r=5\%$ we keep this fixed at its historical average (SOURCE). For $m,A,P,t_{peak}$ these are all parameeters of the the $\theta(t)$ function which we will $x_0=m$ well let $A$ swiing from $33\%$ peak to peak. Next we take on the params of the SDE spot price model. This is hard because a lot of the behavouir of the model really comes down to just these two but lets just say $\kappa=1000$ and $\sigma=4000$. (GONNA JUSTIFIES THIS BETTER NOW). 
-\\
+We choose the parameter values in Table~\ref{tab:parameters} as assumptions for this hypothetical market. We set $x_0=m=1700$ and $a=280.5$, so the full seasonal swing is $33\%$ of $m$. We use a $4\%$ annual interest rate, $\kappa=1000$, and $\sigma=4000$.
 
-Using that model we can derive an quick analytical solution of:
-\\
+\subsection{All-Forward Budget Cutoff}
 
+Let $t_f$ denote November 15th. Using the nine delivery dates $T_i$ and measuring time in years, we find the cutoff by adding up all nine forward payments:
 \begin{align}
-    q_iK(T_i)=X_te^{r(T_i-t_{Nov 15th})}\\
-    (3307)K(T_i) \leq 50 ,000, 000\\
-    X_te^{\frac{0.04(T_i-15_i)}{365}}\leq \frac{50 ,000, 000}{3307}\\
-    X_t\leq1668.6
+    \sum_{i=1}^{9} q_i K_i
+    &= X_{t_f}\sum_{i=1}^{9} 3307e^{0.04(T_i-t_f)}
+    \leq 55{,}000{,}000,\\
+    X_{t_f}
+    &\leq \frac{55{,}000{,}000}{\sum_{i=1}^{9} 3307e^{0.04(T_i-t_f)}}
+    \approx 1835.46.
 \end{align}
-    
 
-if $X_t \leq 1668.6$ we can buy all the forward contracts we need to enter and be under our 50 million budget. 
-\\
-Given our model of spot price in equation blank we can solve for the probability of that being the spot price:(SOLVE)
-\\
-
-(FIX THIS SECTION)Suppose the spot price on Nov 1st is $\$1{,}700$ per hectare.
+Suppose the spot price on Nov 1st is $\$1{,}700$ per hectare.
 Using our seasonal spot price model, the mean price on Nov 15th
 is $\$1{,}850.99$ per hectare, with a standard deviation of
 $\$89.44$ per hectare. The highest Nov 15th spot price at which
 the resort can lock in all nine deliveries within budget is
-$\$1{,}668.60$ per hectare. The probability of getting a price
+$\$1{,}835.46$ per hectare. The probability of getting a price
 at or below that cutoff is
 \begin{align}
-    \Pr\!\left(X_{\text{Nov 15th}}\leq 1668.60
+    \Pr\!\left(X_{\text{Nov 15th}}\leq 1835.46
         \mid X_{\text{Nov 1st}}=1700\right)
-    &\approx \Phi\!\left(\frac{1668.60-1850.99}{89.44}\right)\\
-    &\approx 0.021,
+    &\approx \Phi\!\left(\frac{1835.46-1850.99}{89.44}\right)\\
+    &\approx 0.431,
 \end{align}
 where $\Phi$ is the standard normal cumulative distribution
 function. Under these assumptions, the resort has about a
-$2.1\%$ chance of being able to lock in all nine deliveries
-on Nov 15th and stay within its $\$50$ million budget.
+$43.1\%$ chance of being able to lock in all nine deliveries
+on Nov 15th and stay within its $\$55$ million budget.
 \\
 
-This isnt a very good thing so lets see what the expected cost will do if we mix forwards and buying spot. We introduced the equation: 
+We now compare expected spending and budget risk when the resort mixes forward contracts and spot purchases.
 
 \begin{equation}
     C(h) = \sum_{i=1}^{9} q_i
@@ -447,8 +395,8 @@ $h \in [0,1]$ be the fraction of each delivery that the resort buys
 forward.
 
 
-For example, if $h=0.5$, the resort locks in the price for half
-the snow it needs on each delivery date(on novemeber 15th) and buys the other half at that day's spot price.
+For example, if $h=0.5$, the resort locks in the price on Nov 15th for half
+the snow it needs on each delivery date and buys the other half at that delivery date's spot price.
 
 
 We simulate one million seasons using our seasonal spot price
@@ -456,7 +404,7 @@ model. For each season, we use the Nov 15th spot price to
 calculate the nine forward quotes and the spot prices on the
 delivery dates to calculate the cost of waiting. We use the same
 seasons to compare all 21 forward shares, from $0\%$ to $100\%$
-in increments of five percentage points. For each share, we
+in increments of five percentage points. We hold each share fixed across seasons. For each share, we
 record the average total cost and the fraction of seasons in
 which total cost stays within $\$55$ million.
 
@@ -482,7 +430,7 @@ tested. It saved about $\$3.40$ million on average compared with
 buying everything at spot. The simulated budget success rate
 of $43.10\%$ also agrees with our analytical result. Even so,
 the all-forward strategy went over budget in about $57\%$ of
-simulated seasons. (\textbf{EXPLAINED THIS MORE AND REFINE IT})
+simulated seasons.
 
 
 
@@ -499,6 +447,27 @@ TO DO
 \textbf{Explain some limitations of your model, and speculate on directions for further research}
 \\
 Model of course, parameters , the assumption of 0 cost of storage and inifite storage time. The arbitary nov 15th timeline and the 55 million. 
+
+\appendix
+\section{Future Work: Seasonal Jump-Diffusion and Cloud-Seeding Silver Extension}
+This extension uses a single cosine for the log-price target. The procurement results use the seasonal OU spot-price model.
+While the Gaussian Ornstein--Uhlenbeck process captures baseline mean reversion, snow cannot be economically stockpiled to absorb sudden weather shocks, and cloud-seeding operations rely on silver iodide whose price fluctuates over time. Following \cite{deng2000} and \cite{benth2007}, we extend the log-spot price $X_t = \ln S_t^{\mathrm{snow}}$ to incorporate asymmetric compound Poisson weather jumps and a correlated silver log-spot price $Y_t = \ln S_t^{\mathrm{silver}}$ under a risk-neutral pricing measure $\mathbb{Q}$:
+\begin{align}
+    dX_t &= \kappa_1\big(\theta(t) + c\,Y_t - X_t\big)\,dt + \sigma_1\,dW_t^{(1)} + dJ_t^+ - dJ_t^-, \label{eq:sde_2f_x} \\
+    dY_t &= \kappa_2\big(\theta_2 - Y_t\big)\,dt + \sigma_2\Big(\rho\,dW_t^{(1)} + \sqrt{1 - \rho^2}\,dW_t^{(2)}\Big), \label{eq:sde_2f_y}
+\end{align}
+where $\theta(t)$ is the seasonal target from \eqref{eq:theta_seasonal}, $c \ge 0$ measures silver input cost pass-through, $\rho \in (-1, 1)$ is the correlation between snow and silver Brownian shocks, and $J_t^\pm = \sum_{i=1}^{N_t^\pm} \xi_i^\pm$ are independent compound Poisson processes with intensities $\lambda^\pm > 0$ and exponential jump sizes $\xi_i^\pm \sim \mathrm{Exp}(\eta^\pm)$ ($\eta^+ > 1$) capturing La Ni\~na warm-front spikes ($+$) and El Ni\~no blizzard drops ($-$).
+
+Applying It\^o's product rule for jump processes \cite[Corollary~11.5.5]{shreve2004} with integrating factors $e^{\kappa_1 t}$ and $e^{\kappa_2 t}$ over $[t, T]$ ($\tau = T - t$) decomposes $X_T$ given $\mathcal{F}_t$ into three independent pieces \cite[Corollary~11.5.3]{shreve2004}:
+\begin{equation}\label{eq:xt_decomp}
+    X_T = \mu_X(t, T) + G_{t,T} + Z_{t,T},
+\end{equation}
+where $G_{t,T}$ is a zero-mean Gaussian integral with variance $V_G(\tau)$, $Z_{t,T} = \sum_{i=N_t^+ + 1}^{N_T^+} e^{-\kappa_1(T-\tau_i^+)}\xi_i^+ - \sum_{j=N_t^- + 1}^{N_T^-} e^{-\kappa_1(T-\tau_j^-)}\xi_j^-$ is the compound Poisson shot-noise, and evaluating the cosine integrating-factor integral explicitly yields
+\begin{align}
+    \mu_X(t, T) &= X_t e^{-\kappa_1 \tau} + (m + c\theta_2)(1 - e^{-\kappa_1 \tau}) + c\kappa_1(Y_t - \theta_2)\frac{e^{-\kappa_2 \tau} - e^{-\kappa_1 \tau}}{\kappa_1 - \kappa_2} \nonumber \\
+    &\quad + \frac{\kappa_1 A}{\kappa_1^2 + \omega^2}\Big[\kappa_1\cos\big(\omega(T - t_{\mathrm{peak}})\big) + \omega\sin\big(\omega(T - t_{\mathrm{peak}})\big) \nonumber \\
+    &\qquad - e^{-\kappa_1 \tau}\big(\kappa_1\cos\big(\omega(t - t_{\mathrm{peak}})\big) + \omega\sin\big(\omega(t - t_{\mathrm{peak}})\big)\big)\Big], \qquad \omega = \frac{2\pi}{P}. \label{eq:mu_x_merged}
+\end{align}
 
 \bibliographystyle{plain} % you can choose from many different styles: https://www.overleaf.com/learn/latex/Bibtex_bibliography_styles
 \bibliography{Refs} % Entries are in the Refs.bib file
