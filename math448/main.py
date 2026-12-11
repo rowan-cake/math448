@@ -29,7 +29,7 @@ def theta_func(T,dt):
     
 
 
-def sim_OU_meanReverting(k,sig,x0,T,dt): 
+def sim_OU_meanReverting(k,sig,x0,T,dt,rng=None): 
     # Number of time points (including 0)
     N = math.floor(T/dt) + 1
 
@@ -42,9 +42,10 @@ def sim_OU_meanReverting(k,sig,x0,T,dt):
     # set initial point
     x[0] = x0
     theta_t = theta_func(T,dt)
+    normal = np.random.normal if rng is None else rng.normal
     # solve SDE numerically
     for i in range(1, N):
-        x[i] = x[i-1] + k*(theta_t[i-1]-x[i-1])*dt + sig*np.sqrt(dt)*np.random.normal()    
+        x[i] = x[i-1] + k*(theta_t[i-1]-x[i-1])*dt + sig*np.sqrt(dt)*normal()
 
     return x,t,theta_t
 
@@ -89,7 +90,7 @@ def forward_strategy_cost(daily_spot, peak_days, r):
 if __name__ == "__main__":
     dt = 1/365 # 365 days
     T = 170 * dt  # November 1, 2035 through April 19, 2036, inclusive
-    path,t,theta_t = sim_OU_meanReverting(k=100, sig=4500, x0=1700, T = T, dt = dt)
+    path,t,theta_t = sim_OU_meanReverting(k=100, sig=4500, x0=1600, T = T, dt = dt)
     dates = np.datetime64("2035-11-01") + np.rint(t * 365).astype("timedelta64[D]")
     plt.plot(dates, path, label="Snow spot price", alpha=0.7)
     plt.plot(dates, theta_t, label="Seasonal target")
@@ -101,6 +102,8 @@ if __name__ == "__main__":
     
     forward_cost = forward_strategy_cost(path, peak_days, r=0.04)
     print(f"Strategy 2 (lock in on Nov 15), nine-delivery cost: ${forward_cost:,.2f}")
+
+
 
 
     plt.scatter(dates[peak_days], theta_t[peak_days], color="tab:orange", zorder=3)
@@ -115,7 +118,7 @@ if __name__ == "__main__":
     spot_costs = np.zeros(num_simulations)
     forward_costs = np.zeros(num_simulations)
     for i in range(num_simulations):
-        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1700, T=T, dt=dt)
+        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1600, T=T, dt=dt)
         spot_costs[i] = spot_strategy_cost(simulated_path, peak_days)
         forward_costs[i] = forward_strategy_cost(simulated_path, peak_days, r=0.04)
 
