@@ -7,6 +7,7 @@ from matplotlib import patheffects
 
 # One unit delivers 30 cm over one hectare; Whistler-blackcomb covers about 3307 hectares.
 UNITS_PER_DELIVERY = 3307
+SIGNING_DAY = 14  # November 15, with November 1 as day zero
 
 def theta_func(T,dt):
    # Number of time points (including 0)
@@ -76,16 +77,31 @@ def spot_strategy_cost(daily_spot, peak_days):
     return total_cost
 
 
-def forward_strategy_cost(daily_spot, peak_days, r):
-    signing_day = 14  # November 1 is day zero. so therefore nov 15th is 14
-    signing_spot = daily_spot[signing_day]
+def forward_cost_per_dollar(peak_days, r):
+    # Total forward bill for a November 15 spot price of one dollar per unit.
     total_cost = 0.0
     for peak_day in peak_days:
         for offset in (-1, 0, 1):
-            years_to_delivery = (peak_day + offset - signing_day)/365 #which is just T-t but put in years for intrest rate param
-            delivery_price = signing_spot * np.exp(r * years_to_delivery) # using the u(t,X_t)=0 assumption
-            total_cost += UNITS_PER_DELIVERY * delivery_price
+            years_to_delivery = (peak_day + offset - SIGNING_DAY) / 365
+            total_cost += UNITS_PER_DELIVERY * np.exp(r * years_to_delivery)
     return total_cost
+
+
+def forward_strategy_cost(daily_spot, peak_days, r):
+    return daily_spot[SIGNING_DAY] * forward_cost_per_dollar(peak_days, r)
+
+
+def spot_success_given_high_quote(nov15_prices, spot_costs, cutoff, budget):
+    high_quote_seasons = 0
+    spot_successes = 0
+
+    for i in range(len(nov15_prices)):
+        if nov15_prices[i] > cutoff:
+            high_quote_seasons += 1
+            if spot_costs[i] <= budget:
+                spot_successes += 1
+
+    return spot_successes, high_quote_seasons
 
 
 if __name__ == "__main__":
@@ -140,14 +156,31 @@ if __name__ == "__main__":
     # plt.plot(t,forwardCurve,label="forward curve")
     plt.legend()
 
-    # Simulate both strategies on the same 1000 price paths
-    num_simulations = 10000
+    # Simulate both strategies on the same price paths
+    budget = 55_000_000
+    r = 0.04
+    cutoff = 1835.46
+    num_simulations = 10_000
+    rng = np.random.default_rng(448)
+    nov15_prices = np.zeros(num_simulations)
     spot_costs = np.zeros(num_simulations)
     forward_costs = np.zeros(num_simulations)
     for i in range(num_simulations):
-        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1700, T=T, dt=dt)
+        simulated_path, _, _ = sim_OU_meanReverting(k=100, sig=4500, x0=1700, T=T, dt=dt, rng=rng)
+        nov15_prices[i] = simulated_path[SIGNING_DAY]
         spot_costs[i] = spot_strategy_cost(simulated_path, peak_days)
-        forward_costs[i] = forward_strategy_cost(simulated_path, peak_days, r=0.04)
+        forward_costs[i] = forward_strategy_cost(simulated_path, peak_days, r)
+
+    spot_successes, high_quote_seasons = spot_success_given_high_quote(
+        nov15_prices, spot_costs, cutoff, budget
+    )
+    if high_quote_seasons:
+        probability = spot_successes / high_quote_seasons
+        print(f"Spot purchases stayed within budget in {spot_successes:,} of "
+              f"{high_quote_seasons:,} seasons with a November 15 price above "
+              f"the cutoff ({probability:.2%}).")
+    else:
+        print("No November 15 prices exceeded the cutoff in this simulation.")
 
     print(f"spot cost mean = {spot_costs.mean():,.2f}")
     print(f"forward cost mean = {forward_costs.mean():,.2f}")
@@ -183,4 +216,38 @@ if __name__ == "__main__":
     ax_spot.set_ylabel("Simulated winters", fontsize=12)
     fig2.supxlabel("Total cost ($ millions)", fontsize=12)
     fig2.savefig("figure2.pdf")
+    if high_quote_seasons:
+        high_quote = nov15_prices > cutoff
+        high_quote_spot_costs = spot_costs[high_quote]
+        high_quote_forward_costs = forward_costs[high_quote]
+        savings = high_quote_forward_costs - high_quote_spot_costs
+        print(f"Above-cutoff winters: {high_quote_seasons:,} of {num_simulations:,}")
+        print(f"Average spot bill: ${high_quote_spot_costs.mean():,.2f}")
+        print(f"Average forward bill: ${high_quote_forward_costs.mean():,.2f}")
+        print(f"Average forward bill minus spot bill: ${savings.mean():,.2f}")
+        print(f"Spot cost less than forward in {(savings > 0).mean():.2%} "
+              "of above-cutoff winters.")
+
+        # Use $1M bins anchored at the budget so no bar crosses the budget line.
+        all_costs_millions = np.concatenate([high_quote_spot_costs, high_quote_forward_costs]) / 1e6
+        budget_millions = budget / 1e6
+        first_bin = math.floor(all_costs_millions.min() - budget_millions)
+        last_bin = math.ceil(all_costs_millions.max() - budget_millions)
+        bins = budget_millions + np.arange(first_bin, last_bin + 1)
+        fig3, axes = plt.subplots(1, 2, figsize=(7, 3.5), sharex=True,
+                                  sharey=True, layout="constrained")
+        for ax, costs, title, color in [
+            (axes[0], high_quote_spot_costs, "Buy at spot", spot_color),
+            (axes[1], high_quote_forward_costs, "Lock in on Nov 15", "#94601C"),
+        ]:
+            ax.hist(costs / 1e6, bins=bins, color=color, edgecolor="white", linewidth=0.4)
+            ax.axvline(budget_millions, color="#B71C42", linestyle="--", label="Budget")
+            ax.axvline(costs.mean() / 1e6, color="#008477", linestyle=":", label="Average")
+            ax.set_title(f"{title}\nAverage: ${costs.mean() / 1e6:.2f}M", fontsize=11)
+        axes[0].set_ylabel("Simulated winters")
+        axes[1].legend()
+        fig3.suptitle(f"Histogram of {high_quote_seasons:,} trajectories above the 1834.46$ cut off")
+        fig3.supxlabel("Total cost of nine deliveries ($ millions)")
+        fig3.savefig("figure3.pdf")
+
     plt.show()
